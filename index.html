@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>O'lchov Konvertori</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background: #f8fafc; min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 20px; }
+        .card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 8px 25px rgba(0,0,0,0.1); width: 350px; text-align: center; }
+        h2 { color: #0f172a; margin-bottom: 15px; }
+        .tabs { display: flex; gap: 5px; justify-content: center; margin-bottom: 15px; }
+        .tab {
+            padding: 6px 10px; background: #e2e8f0; border: none; border-radius: 6px;
+            cursor: pointer; color: #64748b; font-size: 13px;
+        }
+        .tab.active { background: #3b82f6; color: white; }
+        .convert-row { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; }
+        input {
+            flex: 1; padding: 10px; border: 2px solid #e2e8f0; border-radius: 8px;
+            font-size: 16px; text-align: center; outline: none;
+        }
+        input:focus { border-color: #3b82f6; }
+        select {
+            padding: 10px; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px;
+        }
+        button {
+            width: 40px; height: 40px; background: #3b82f6; color: white; border: none;
+            border-radius: 8px; cursor: pointer; font-size: 16px;
+        }
+        button:hover { opacity: 0.9; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>🔄 O'lchov Konvertori</h2>
+        <div class="tabs" id="tabs">
+            <button class="tab active" onclick="setCategory('length')">📏 Uzunlik</button>
+            <button class="tab" onclick="setCategory('weight')">⚖️ Vazn</button>
+            <button class="tab" onclick="setCategory('temp')">🌡️ Harorat</button>
+        </div>
+        <div class="convert-row">
+            <input type="number" id="fromVal" placeholder="0" oninput="convert()">
+            <select id="fromUnit" onchange="convert()"></select>
+        </div>
+        <div class="convert-row">
+            <input type="number" id="toVal" placeholder="0" readonly>
+            <select id="toUnit" onchange="convert()"></select>
+        </div>
+        <button onclick="swap()">⇄</button>
+    </div>
+
+    <script>
+        const categories = {
+            length: { units: ['m', 'km', 'cm', 'mm', 'ft', 'in', 'mi'], factors: { m: 1, km: 1000, cm: 0.01, mm: 0.001, ft: 0.3048, in: 0.0254, mi: 1609.34 } },
+            weight: { units: ['kg', 'g', 'mg', 'lb', 'oz'], factors: { kg: 1, g: 0.001, mg: 0.000001, lb: 0.453592, oz: 0.0283495 } },
+            temp: { units: ['°C', '°F', 'K'], type: 'temp' }
+        };
+
+        let current = 'length';
+
+        function setCategory(cat) {
+            current = cat;
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            const opts = categories[cat].units.map(u => `<option value="${u}">${u}</option>`).join('');
+            document.getElementById('fromUnit').innerHTML = opts;
+            document.getElementById('toUnit').innerHTML = opts;
+            document.getElementById('toUnit').selectedIndex = 1;
+            convert();
+        }
+
+        function convert() {
+            const val = parseFloat(document.getElementById('fromVal').value) || 0;
+            const from = document.getElementById('fromUnit').value;
+            const to = document.getElementById('toUnit').value;
+            let res = 0;
+
+            if (current === 'temp') {
+                let celsius;
+                if (from === '°C') celsius = val;
+                else if (from === '°F') celsius = (val - 32) * 5 / 9;
+                else celsius = val - 273.15;
+
+                if (to === '°C') res = celsius;
+                else if (to === '°F') res = celsius * 9 / 5 + 32;
+                else res = celsius + 273.15;
+            } else {
+                const base = val * categories[current].factors[from];
+                res = base / categories[current].factors[to];
+            }
+
+            document.getElementById('toVal').value = Number.isInteger(res) ? res : res.toFixed(4);
+        }
+
+        function swap() {
+            const from = document.getElementById('fromUnit');
+            const to = document.getElementById('toUnit');
+            [from.value, to.value] = [to.value, from.value];
+            convert();
+        }
+
+        setCategory('length');
+    </script>
+</body>
+</html>
